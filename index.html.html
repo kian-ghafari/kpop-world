@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K-POP WORLD</title>
+<style>
+:root{--bg:#171027;--panel:#251936;--panel2:#302044;--purple:#a45ccb;--pink:#f5b7ff;--white:#fff;--muted:#b9a9c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+header{background:#241536;text-align:center;padding:22px 16px 18px;border-bottom:1px solid #39234d}
+h1{color:var(--pink);font-size:clamp(25px,4vw,36px);letter-spacing:2px;margin:0 0 7px}header p{margin:0;color:#e8dff0;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:22px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+label{color:var(--pink);font-weight:bold;font-size:12px;letter-spacing:.7px}
+select,input{background:var(--panel2);border:1px solid #503765;color:white;border-radius:8px;padding:11px 12px;font-size:14px;outline:none}
+select{min-width:170px}input{flex:1;min-width:190px}input::placeholder{color:#b6a6c4}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}.action-btn{border:0;border-radius:8px;padding:10px 14px;background:var(--purple);color:white;font-weight:bold;cursor:pointer}.action-btn:hover{filter:brightness(1.15)}.action-btn.secondary{background:#7545a5}.action-btn.danger{background:#87436e}
+dialog{background:var(--panel);color:white;border:1px solid #68477d;border-radius:14px;width:min(520px,calc(100% - 24px));padding:22px;max-height:90vh;overflow:auto}dialog::backdrop{background:#090511cc}.editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.editor-grid label{display:block;margin-bottom:5px}.editor-grid input,.editor-grid select{width:100%;min-width:0}.editor-grid .full{grid-column:1/-1}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.layout{display:grid;grid-template-columns:minmax(280px, .9fr) minmax(320px,1.1fr);gap:16px;min-height:530px}
+.panel{background:var(--panel);border:1px solid #39264c;border-radius:14px;overflow:hidden}
+.panel h2{color:var(--pink);font-size:16px;letter-spacing:1px;margin:0;padding:17px 18px;border-bottom:1px solid #493057}
+.list{max-height:590px;overflow:auto;padding:9px}
+.idol{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;color:white;border:0;border-radius:8px;padding:13px 12px;cursor:pointer;font-size:14px;gap:12px}
+.idol:hover{background:#38264a}.idol.active{background:#57346e;outline:1px solid #a45ccb}
+.idol small{color:#c8b7d5;font-size:11px;text-align:right}
+.profile{padding:20px;display:flex;flex-direction:column;align-items:center}
+.photo-wrap{width:250px;height:280px;max-width:100%;background:var(--panel2);border:1px solid #503765;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--pink);font-size:48px;font-weight:bold}
+.photo-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.profile h3{color:var(--pink);font-size:25px;margin:16px 0 5px;text-align:center}
+.group-tag{color:#d7c3e4;font-size:13px;margin-bottom:16px}
+.details{width:100%;max-width:520px;background:#302044;border-radius:10px;padding:15px 18px}
+.detail{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #493653;font-size:13px}
+.detail:last-child{border:0}.detail span:first-child{color:#cbb6d9}.detail span:last-child{text-align:right;font-weight:600}
+.empty{padding:28px 15px;text-align:center;color:var(--muted);font-size:14px}
+footer{text-align:center;color:#8f7da0;font-size:11px;padding:18px}
+@media(max-width:760px){main{padding:14px}.layout{grid-template-columns:1fr}.list{max-height:320px}.profile{min-height:460px}}
+</style>
+</head>
+<body>
+<header><h1>K-POP WORLD</h1><p>Explore your favorite idols</p></header>
+<main>
+  <div class="toolbar">
+    <label for="groupFilter">GROUP</label>
+    <select id="groupFilter" aria-label="Filter by group"><option>All Groups</option></select>
+    <label for="search">SEARCH</label>
+    <input id="search" type="search" placeholder="Search stage name or real name..." autocomplete="off">
+    <div class="actions"><button class="action-btn" id="addBtn" type="button">+ ADD IDOL</button><button class="action-btn secondary" id="editBtn" type="button">EDIT SELECTED</button><button class="action-btn danger" id="deleteBtn" type="button">DELETE</button></div>
+  </div>
+  <div class="layout">
+    <section class="panel">
+      <h2>IDOL LIST <span id="count" style="float:right;color:#cbb6d9;font-size:12px;font-weight:normal"></span></h2>
+      <div class="list" id="idolList"></div>
+    </section>
+    <section class="panel">
+      <h2>IDOL PROFILE</h2>
+      <div class="profile" id="profile">
+        <div class="photo-wrap">KW</div><h3>WELCOME!</h3><div class="group-tag">Choose an idol from the list.</div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>K-POP WORLD&nbsp; | &nbsp;Web Edition · <span id="saveStatus" role="status" aria-live="polite">Changes save automatically in this browser</span></footer>
+<dialog id="idolDialog">
+  <h2 id="dialogTitle" style="color:var(--pink);margin:0 0 16px">ADD NEW IDOL</h2>
+  <form id="idolForm">
+    <div class="editor-grid">
+      <div class="full"><label for="fGroup">Group</label><select id="fGroup" required></select></div>
+      <div><label for="fStage">Stage name *</label><input id="fStage" required></div>
+      <div><label for="fReal">Real name</label><input id="fReal"></div>
+      <div><label for="fBirthday">Birthday</label><input id="fBirthday" type="date"></div>
+      <div><label for="fHeight">Height (cm)</label><input id="fHeight" placeholder="e.g. 171"></div>
+      <div><label for="fNationality">Nationality</label><input id="fNationality"></div>
+      <div><label for="fPosition">Position</label><input id="fPosition"></div>
+      <div class="full"><label for="fCompany">Company</label><input id="fCompany"></div>
+      <div class="full"><label for="fPhoto">Photo (JPG, PNG, WEBP or JFIF)</label><input id="fPhoto" type="file" accept="image/*,.jfif"></div>
+      <div class="full" style="color:var(--muted);font-size:12px">Uploaded photos are stored in this browser with your profile.</div>
+    </div>
+    <div class="dialog-actions"><button class="action-btn secondary" type="button" id="cancelBtn">CANCEL</button><button class="action-btn" type="submit">SAVE IDOL</button></div>
+  </form>
+</dialog>
+<script>
+const idols = [{"group": "CORTIS", "stage": "MARTIN", "real": "Martin Edwards", "birthday": "2008-03-20", "company": "BIGHIT MUSIC"}, {"group": "CORTIS", "stage": "JAMES", "real": "Zhao Yufan", "birthday": "2005-10-14", "company": "BIGHIT MUSIC"}, {"group": "CORTIS", "stage": "JUHOON", "real": "Kim Juhoon", "birthday": "2008-01-03", "company": "BIGHIT MUSIC"}, {"group": "CORTIS", "stage": "SEONGHYEON", "real": "Eom Seonghyeon", "birthday": "2009-01-13", "company": "BIGHIT MUSIC"}, {"group": "CORTIS", "stage": "KEONHO", "real": "Ahn Geonho", "birthday": "2009-02-14", "company": "BIGHIT MUSIC"}, {"group": "LNGSHOT", "stage": "OHYUL", "real": "Kwon Ohyul", "birthday": "2006-01-21", "company": "MORE VISION"}, {"group": "LNGSHOT", "stage": "RYUL", "real": "Kim Ryul", "birthday": "2006-09-18", "company": "MORE VISION"}, {"group": "LNGSHOT", "stage": "WOOJIN", "real": "Jeong Woojin", "birthday": "2008-03-08", "company": "MORE VISION"}, {"group": "LNGSHOT", "stage": "LOUIS", "real": "Louis Elliot Jiho Jourdain", "birthday": "2010-05-01", "company": "MORE VISION"}, {"group": "Stray Kids", "stage": "BANG CHAN", "real": "Christopher Bang", "birthday": "1997-10-03", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "LEE KNOW", "real": "Lee Minho", "birthday": "1998-10-25", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "CHANGBIN", "real": "Seo Changbin", "birthday": "1999-08-11", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "HYUNJIN", "real": "Hwang Hyunjin", "birthday": "2000-03-20", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "HAN", "real": "Han Jisung", "birthday": "2000-09-14", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "FELIX", "real": "Lee Yongbok", "birthday": "2000-09-15", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "SEUNGMIN", "real": "Kim Seungmin", "birthday": "2000-09-22", "company": "JYP Entertainment"}, {"group": "Stray Kids", "stage": "I.N", "real": "Yang Jeongin", "birthday": "2001-02-08", "company": "JYP Entertainment"}, {"group": "ENHYPEN", "stage": "JUNGWON", "real": "Yang Jungwon", "birthday": "2004-02-09", "company": "BELIFT LAB"}, {"group": "ENHYPEN", "stage": "JAY", "real": "Park Jongseong", "birthday": "2002-04-20", "company": "BELIFT LAB"}, {"group": "ENHYPEN", "stage": "JAKE", "real": "Sim Jaeyun", "birthday": "2002-11-15", "company": "BELIFT LAB"}, {"group": "ENHYPEN", "stage": "SUNGHOON", "real": "Park Sunghoon", "birthday": "2002-12-08", "company": "BELIFT LAB"}, {"group": "ENHYPEN", "stage": "SUNOO", "real": "Kim Sunoo", "birthday": "2003-06-24", "company": "BELIFT LAB"}, {"group": "ENHYPEN", "stage": "NI-KI", "real": "Nishimura Riki", "birthday": "2005-12-09", "company": "BELIFT LAB"}, {"group": "BLACKPINK", "stage": "JISOO", "real": "Kim Jisoo", "birthday": "1995-01-03", "company": "YG Entertainment"}, {"group": "BLACKPINK", "stage": "JENNIE", "real": "Kim Jennie", "birthday": "1996-01-16", "company": "YG Entertainment"}, {"group": "BLACKPINK", "stage": "ROSÉ", "real": "Roseanne Park", "birthday": "1997-02-11", "company": "YG Entertainment"}, {"group": "BLACKPINK", "stage": "LISA", "real": "Lalisa Manobal", "birthday": "1997-03-27", "company": "YG Entertainment"}, {"group": "BTS", "stage": "RM", "real": "Kim Namjoon", "birthday": "1994-09-12", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "JIN", "real": "Kim Seokjin", "birthday": "1992-12-04", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "SUGA", "real": "Min Yoongi", "birthday": "1993-03-09", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "J-HOPE", "real": "Jung Hoseok", "birthday": "1994-02-18", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "JIMIN", "real": "Park Jimin", "birthday": "1995-10-13", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "V", "real": "Kim Taehyung", "birthday": "1995-12-30", "company": "BIGHIT MUSIC"}, {"group": "BTS", "stage": "JUNG KOOK", "real": "Jeon Jungkook", "birthday": "1997-09-01", "company": "BIGHIT MUSIC"}];
+const groups = ["CORTIS", "LNGSHOT", "Stray Kids", "ENHYPEN", "BLACKPINK", "BTS"];
+const groupFilter = document.getElementById('groupFilter');
+const searchInput = document.getElementById('search');
+const idolList = document.getElementById('idolList');
+const profile = document.getElementById('profile');
+const count = document.getElementById('count');
+let selected = null;
+const STORAGE_KEY = 'kpopWorldCustomIdolsV1';
+let allProfiles = idols.map((idol, i) => ({...idol, id: `base-${i}`, height:'', nationality:'', position:'', photo:''}));
+try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); if (Array.isArray(saved)) allProfiles = saved; } catch { /* use built-in profiles */ }
+let editingId = null;
+const dialog = document.getElementById('idolDialog');
+const form = document.getElementById('idolForm');
+const fields = {group:'fGroup', stage:'fStage', real:'fReal', birthday:'fBirthday', height:'fHeight', nationality:'fNationality', position:'fPosition', company:'fCompany'};
+const allIdols = () => allProfiles;
+function persistCustom() {
+  const status = document.getElementById('saveStatus');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(allProfiles));
+    if (status) status.textContent = `All changes saved on this device · ${new Date().toLocaleTimeString()}`;
+    return true;
+  } catch (error) {
+    if (status) status.textContent = 'Could not save: browser storage may be full. Remove a large photo and try again.';
+    console.error('K-POP WORLD save failed:', error);
+    alert('Your changes could not be saved in this browser. Its storage may be full, especially if you uploaded large photos. Try a smaller photo and save again.');
+    return false;
+  }
+}
+function openEditor(idol=null) {
+  editingId = idol ? idol.id : null;
+  document.getElementById('dialogTitle').textContent = idol ? 'EDIT IDOL' : 'ADD NEW IDOL';
+  document.getElementById('fGroup').innerHTML = groups.map(g => `<option value="${g.replaceAll('&','&amp;').replaceAll('"','&quot;')}">${g}</option>`).join('');
+  Object.entries(fields).forEach(([key, id]) => document.getElementById(id).value = idol?.[key] || '');
+  document.getElementById('fPhoto').value = '';
+  dialog.showModal();
+}
+document.getElementById('addBtn').addEventListener('click', () => openEditor());
+document.getElementById('editBtn').addEventListener('click', () => {
+  if (!selected) return alert('Please select an idol first.');
+  openEditor(selected);
+});
+document.getElementById('deleteBtn').addEventListener('click', () => {
+  if (!selected) return alert('Please select an idol first.');
+  if (!confirm(`Delete ${selected.stage}?`)) return;
+  const previousProfiles = allProfiles;
+  allProfiles = allProfiles.filter(x => x.id !== selected.id);
+  if (!persistCustom()) { allProfiles = previousProfiles; return; }
+  selected=null; renderList(); showWelcome();
+});
+document.getElementById('cancelBtn').addEventListener('click', () => dialog.close());
+function showWelcome(){profile.innerHTML='<div class="photo-wrap">KW</div><h3>WELCOME!</h3><div class="group-tag">Choose an idol from the list.</div>';}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const data = {};
+  Object.entries(fields).forEach(([key,id]) => data[key] = document.getElementById(id).value.trim());
+  if (!data.stage) return alert('Stage name is required.');
+  if (data.birthday && Number.isNaN(Date.parse(data.birthday))) return alert('Please enter a valid birthday.');
+  const file = document.getElementById('fPhoto').files[0];
+  if (file) {
+    if (!file.type.startsWith('image/') && !/\.(jfif|jpe?g|png|webp)$/i.test(file.name)) return alert('Please choose a supported image.');
+    data.photo = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(file); });
+  } else if (editingId) data.photo = selected?.photo || '';
+  data.id = editingId || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const idx = allProfiles.findIndex(x => x.id === data.id);
+  if (idx >= 0) allProfiles[idx] = data; else allProfiles.push(data);
+  if (!persistCustom()) return;
+  dialog.close(); groupFilter.value=data.group; searchInput.value=''; selected=data; renderList(); showProfile(data);
+});
+
+groups.forEach(group => {
+  const option = document.createElement('option');
+  option.value = group; option.textContent = group; groupFilter.appendChild(option);
+});
+function ageFromBirthday(birthday) {
+  const born = new Date(birthday + 'T00:00:00');
+  const today = new Date();
+  let age = today.getFullYear() - born.getFullYear();
+  if (today.getMonth() < born.getMonth() ||
+      (today.getMonth() === born.getMonth() && today.getDate() < born.getDate())) age--;
+  return Number.isFinite(age) ? age : 'Unknown';
+}
+function photoCandidates(idol) {
+  const folder = idol.group.replaceAll(' ', '_');
+  const filename = idol.stage.toLowerCase().replaceAll(' ', '_');
+  // Try JFIF first, including uppercase extensions, then other common formats.
+  const extensions = ['jfif', 'JFIF', 'jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'webp', 'WEBP'];
+  return extensions.map(ext => `photos/${folder}/${filename}.${ext}`);
+}
+function showProfile(idol) {
+  selected = idol;
+  const age = idol.birthday ? ageFromBirthday(idol.birthday) : 'Unknown';
+  const initials = idol.stage.split(/[\s.-]+/).map(x=>x[0]).join('').slice(0,3);
+  profile.innerHTML = `
+    <div class="photo-wrap"><span class="fallback">${initials}</span></div>
+    <h3></h3><div class="group-tag"></div>
+    <div class="details">
+      <div class="detail"><span>Group</span><span class="v-group"></span></div>
+      <div class="detail"><span>Real Name</span><span class="v-real"></span></div>
+      <div class="detail"><span>Birthday</span><span class="v-birthday"></span></div>
+      <div class="detail"><span>Age</span><span class="v-age"></span></div>
+      <div class="detail"><span>Height</span><span class="v-height"></span></div>
+      <div class="detail"><span>Nationality</span><span class="v-nationality"></span></div>
+      <div class="detail"><span>Position</span><span class="v-position"></span></div>
+      <div class="detail"><span>Company</span><span class="v-company"></span></div>
+    </div>`;
+  profile.querySelector('h3').textContent = idol.stage;
+  profile.querySelector('.group-tag').textContent = idol.group;
+  profile.querySelector('.v-group').textContent = idol.group;
+  profile.querySelector('.v-real').textContent = idol.real || 'Unknown';
+  profile.querySelector('.v-birthday').textContent = idol.birthday || 'Unknown';
+  profile.querySelector('.v-age').textContent = age;
+  profile.querySelector('.v-company').textContent = idol.company || 'Unknown';
+  profile.querySelector('.v-height').textContent = idol.height ? `${idol.height} cm` : 'Not added';
+  profile.querySelector('.v-nationality').textContent = idol.nationality || 'Unknown';
+  profile.querySelector('.v-position').textContent = idol.position || 'Unknown';
+  const wrap = profile.querySelector('.photo-wrap');
+  const fallback = wrap.querySelector('.fallback');
+  const candidates = idol.photo ? [idol.photo] : photoCandidates(idol);
+  let index = 0;
+  const img = new Image();
+  img.onload = () => { wrap.innerHTML=''; wrap.appendChild(img); };
+  img.onerror = () => {
+    index++;
+    if (index < candidates.length) img.src = candidates[index];
+    else fallback.textContent = 'No photo';
+  };
+  img.src = candidates[index];
+}
+function renderList() {
+  const group = groupFilter.value;
+  const term = searchInput.value.trim().toLowerCase();
+  const filtered = allIdols().filter(idol =>
+    (group === 'All Groups' || idol.group === group) &&
+    ((idol.stage || '').toLowerCase().includes(term) || (idol.real || '').toLowerCase().includes(term))
+  );
+  count.textContent = `${filtered.length} idols`;
+  idolList.innerHTML = '';
+  if (!filtered.length) {
+    idolList.innerHTML = '<div class="empty">No idols found.</div>';
+    selected = null;
+    return;
+  }
+  filtered.forEach(idol => {
+    const button = document.createElement('button');
+    button.className = 'idol' + (selected === idol ? ' active' : '');
+    const name = document.createElement('span'); name.textContent = idol.stage;
+    const groupName = document.createElement('small'); groupName.textContent = idol.group;
+    button.append(name, groupName);
+    button.addEventListener('click', () => { showProfile(idol); renderList(); });
+    idolList.appendChild(button);
+  });
+}
+groupFilter.addEventListener('change', () => { selected=null; renderList(); showWelcome(); });
+searchInput.addEventListener('input', () => { selected=null; renderList(); showWelcome(); });
+renderList();
+const initialSaveStatus = document.getElementById('saveStatus');
+if (initialSaveStatus) initialSaveStatus.textContent = 'Your saved changes will load automatically on this device';
+</script>
+</body>
+</html>
